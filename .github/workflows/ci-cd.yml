@@ -1,0 +1,84 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  python-lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          pip install ruff pytest fastapi httpx pydantic pydantic-settings sqlalchemy alembic pgvector psycopg[binary] redis pika pyjwt argon2-cffi langgraph langchain-core
+      - name: Ruff Lint
+        run: ruff check shared services mcp-servers tests
+      - name: Pytest Unit, Integration & Security
+        run: pytest tests/unit tests/integration tests/security -v
+
+  frontend-lint-and-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  docker-build-and-scan:
+    needs: [python-lint-and-test, frontend-lint-and-build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API Gateway Image
+        run: |
+          docker build -f infrastructure/docker/Dockerfile.python --build-arg SERVICE_DIR=services/api-gateway -t incident-copilot/api-gateway:${{ github.sha }} .
+      - name: Trivy Vulnerability Scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: incident-copilot/api-gateway:${{ github.sha }}
+          format: table
+          exit-code: "0"
+          severity: CRITICAL,HIGH
+
+  deploy-aws-ecs:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: [docker-build-and-scan]
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure AWS Credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_OIDC_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build & Push Images to ECR
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          for svc in api-gateway ingestion-service agent-orchestrator tool-gateway ticket-service log-service; do
+            docker build -f infrastructure/docker/Dockerfile.python --build-arg SERVICE_DIR=services/$svc -t $REGISTRY/incident-copilot-$svc:${{ github.sha }} .
+            docker push $REGISTRY/incident-copilot-$svc:${{ github.sha }}
+          done
+      - name: Force New ECS Deployment
+        run: |
+          aws ecs update-service --cluster incident-copilot-cluster --service api-gateway --force-new-deployment

@@ -1,0 +1,29 @@
+# Multi-stage Dockerfile for Python microservices and MCP servers
+FROM python:3.11-slim AS builder
+
+WORKDIR /build
+ARG SERVICE_DIR=services/api-gateway
+
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libpq-dev && rm -rf /var/lib/apt/lists/*
+COPY shared/requirements.txt /build/shared/requirements.txt
+COPY ${SERVICE_DIR}/requirements.txt /build/${SERVICE_DIR}/requirements.txt
+RUN pip install --no-cache-dir --prefix=/install -r /build/${SERVICE_DIR}/requirements.txt
+
+FROM python:3.11-slim AS runtime
+WORKDIR /app
+ARG SERVICE_DIR=services/api-gateway
+ARG START_CMD="uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+RUN apt-get update && apt-get install -y --no-install-recommends libpq5 curl && rm -rf /var/lib/apt/lists/*
+COPY --from=builder /install /usr/local
+COPY shared /app/shared
+COPY ${SERVICE_DIR} /app/service
+COPY alembic.ini /app/alembic.ini
+COPY data /app/data
+
+ENV PYTHONPATH=/app:/app/service
+ENV PYTHONUNBUFFERED=1
+ENV START_COMMAND=${START_CMD}
+
+WORKDIR /app/service
+CMD ["sh", "-c", "${START_COMMAND}"]

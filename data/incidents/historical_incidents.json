@@ -1,0 +1,82 @@
+[
+  {
+    "title": "Authentication API HTTP 500",
+    "symptoms": "When `/api/v1/login` returns HTTP 500, check Redis session connectivity (`redis-cli ping`)",
+    "root_cause": "Root cause documented in 01_auth_api_http_500.md",
+    "applied_resolution": "When `/api/v1/login` returns HTTP 500, check Redis session connectivity (`redis-cli ping`). Verify `JWT_SECRET_KEY` consistency across auth-api pods. Restart `auth-api` only after confirming Redis is healthy.",
+    "severity": "critical",
+    "category": "authentication"
+  },
+  {
+    "title": "Database Connection Pool Exhaustion",
+    "symptoms": "Symptoms: `OperationalError: connection pool exhausted` and HTTP 503",
+    "root_cause": "Root cause documented in 02_db_connection_pool_exhaustion.md",
+    "applied_resolution": "Symptoms: `OperationalError: connection pool exhausted` and HTTP 503. Inspect `pg_stat_activity` for idle-in-transaction connections. Increase PgBouncer `max_client_conn` or terminate stale queries > 30s.",
+    "severity": "critical",
+    "category": "database"
+  },
+  {
+    "title": "Redis Cache Unavailable",
+    "symptoms": "Symptoms: `RedisConnectionError: Error 111`",
+    "root_cause": "Root cause documented in 03_redis_cache_unavailable.md",
+    "applied_resolution": "Symptoms: `RedisConnectionError: Error 111`. Check Redis memory usage (`INFO memory`), eviction policy (`allkeys-lru`), and pod readiness. Failover to replica if primary is unresponsive.",
+    "severity": "critical",
+    "category": "backend_service"
+  },
+  {
+    "title": "Payment API Upstream Timeout",
+    "symptoms": "Symptoms: HTTP 504 from `payment-api` calling external PSP",
+    "root_cause": "Root cause documented in 04_payment_api_timeout.md",
+    "applied_resolution": "Symptoms: HTTP 504 from `payment-api` calling external PSP. Verify circuit breaker state, increase upstream timeout to 15s temporarily, and inspect retry queue depth.",
+    "severity": "high",
+    "category": "backend_service"
+  },
+  {
+    "title": "High CPU Usage in Backend Services",
+    "symptoms": "Symptoms: CPU > 90% and elevated p99 latency",
+    "root_cause": "Root cause documented in 05_high_cpu_backend.md",
+    "applied_resolution": "Symptoms: CPU > 90% and elevated p99 latency. Capture `py-spy` flamegraph, check for regex backtracking or unindexed full-table scans, and scale HPA replicas.",
+    "severity": "high",
+    "category": "backend_service"
+  },
+  {
+    "title": "RabbitMQ Message Backlog",
+    "symptoms": "Symptoms: `document",
+    "root_cause": "Root cause documented in 06_rabbitmq_message_backlog.md",
+    "applied_resolution": "Symptoms: `document.ingestion` queue depth > 500. Check consumer prefetch count, inspect `document.dlq` for poison pills, and scale `ingestion-service` workers.",
+    "severity": "high",
+    "category": "backend_service"
+  },
+  {
+    "title": "Invalid JWT Token Errors",
+    "symptoms": "Symptoms: Spike in HTTP 401 `InvalidTokenError`",
+    "root_cause": "Root cause documented in 07_invalid_jwt_errors.md",
+    "applied_resolution": "Symptoms: Spike in HTTP 401 `InvalidTokenError`. Verify NTP clock skew across nodes, check `JWT_SECRET_KEY` rotation window, and confirm token `type` claim.",
+    "severity": "high",
+    "category": "authentication"
+  },
+  {
+    "title": "Database Query Latency",
+    "symptoms": "Symptoms: Slow API responses (> 2s) on `/incidents` or `/search`",
+    "root_cause": "Root cause documented in 08_database_query_latency.md",
+    "applied_resolution": "Symptoms: Slow API responses (> 2s) on `/incidents` or `/search`. Run `EXPLAIN ANALYZE` on `document_chunks` and `incidents`, verify HNSW vector index and GIN `tsv` index usage.",
+    "severity": "high",
+    "category": "database"
+  },
+  {
+    "title": "API Rate-Limit Failures (HTTP 429)",
+    "symptoms": "Symptoms: Legitimate tenants receiving HTTP 429",
+    "root_cause": "Root cause documented in 09_api_rate_limit_failures.md",
+    "applied_resolution": "Symptoms: Legitimate tenants receiving HTTP 429. Inspect Redis `ratelimit:*` keys, verify `X-Forwarded-For` header forwarding in Nginx, and adjust per-tier quota.",
+    "severity": "high",
+    "category": "backend_service"
+  },
+  {
+    "title": "Service Unavailable After Deployment",
+    "symptoms": "Symptoms: HTTP 502/503 immediately after ECS/Docker rollout",
+    "root_cause": "Root cause documented in 10_service_unavailable_post_deploy.md",
+    "applied_resolution": "Symptoms: HTTP 502/503 immediately after ECS/Docker rollout. Check `/ready` endpoint failures, missing environment variables, or Alembic migration lock contention.",
+    "severity": "critical",
+    "category": "backend_service"
+  }
+]

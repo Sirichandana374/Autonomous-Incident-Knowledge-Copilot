@@ -1,0 +1,260 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-copilot_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-copilot_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-incident_copilot}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-copilot_user} -d ${POSTGRES_DB:-incident_copilot}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - copilot-net
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - copilot-net
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-copilot_mq}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-copilot_mq_password}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - copilot-net
+    restart: unless-stopped
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.python
+      args:
+        SERVICE_DIR: services/api-gateway
+        START_CMD: "uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    env_file: .env.example
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-copilot_user}:${POSTGRES_PASSWORD:-copilot_dev_password}@postgres:5432/${POSTGRES_DB:-incident_copilot}
+      REDIS_URL: redis://redis:6379/0
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-copilot_mq}:${RABBITMQ_PASSWORD:-copilot_mq_password}@rabbitmq:5672/
+    ports:
+      - "8000:8000"
+    volumes:
+      - doc_storage:/app/storage/documents
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - copilot-net
+    restart: unless-stopped
+
+  ingestion-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.python
+      args:
+        SERVICE_DIR: services/ingestion-service
+        START_CMD: "uvicorn app.main:app --host 0.0.0.0 --port 8001"
+    env_file: .env.example
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-copilot_user}:${POSTGRES_PASSWORD:-copilot_dev_password}@postgres:5432/${POSTGRES_DB:-incident_copilot}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-copilot_mq}:${RABBITMQ_PASSWORD:-copilot_mq_password}@rabbitmq:5672/
+    ports:
+      - "8001:8001"
+    volumes:
+      - doc_storage:/app/storage/documents
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - copilot-net
+    restart: unless-stopped
+
+  agent-orchestrator:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.python
+      args:
+        SERVICE_DIR: services/agent-orchestrator
+        START_CMD: "uvicorn app.main:app --host 0.0.0.0 --port 8002"
+    env_file: .env.example
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-copilot_user}:${POSTGRES_PASSWORD:-copilot_dev_password}@postgres:5432/${POSTGRES_DB:-incident_copilot}
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8002:8002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - copilot-net
+    restart: unless-stopped
+
+  tool-gateway:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.python
+      args:
+        SERVICE_DIR: services/tool-gateway
+        START_CMD: "uvicorn app.main:app --host 0.0.0.0 --port 8003"
+    env_file: .env.example
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-copilot_user}:${POSTGRES_PASSWORD:-copilot_dev_password}@postgres:5432/${POSTGRES_DB:-incident_copilot}
+    ports:
+      - "8003:8003"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - copilot-net
+    restart: unless-stopped
+
+  ticket-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.python
+      args:
+        SERVICE_DIR: services/ticket-service
+        START_CMD: "uvicorn app.main:app --host 0.0.0.0 --port 8004"
+    ports:
+      - "8004:8004"
+    networks:
+      - copilot-net
+    restart: unless-stopped
+
+  log-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.python
+      args:
+        SERVICE_DIR: services/log-service
+        START_CMD: "uvicorn app.main:app --host 0.0.0.0 --port 8005"
+    ports:
+      - "8005:8005"
+    networks:
+      - copilot-net
+    restart: unless-stopped
+
+  mcp-ticketing:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.python
+      args:
+        SERVICE_DIR: mcp-servers/ticketing
+        START_CMD: "python server.py"
+    environment:
+      TICKET_SERVICE_URL: http://ticket-service:8004
+    ports:
+      - "8011:8011"
+    depends_on:
+      - ticket-service
+    networks:
+      - copilot-net
+    restart: unless-stopped
+
+  mcp-log-lookup:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.python
+      args:
+        SERVICE_DIR: mcp-servers/log-lookup
+        START_CMD: "python server.py"
+    environment:
+      LOG_SERVICE_URL: http://log-service:8005
+    ports:
+      - "8012:8012"
+    depends_on:
+      - log-service
+    networks:
+      - copilot-net
+    restart: unless-stopped
+
+  mcp-database-reader:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.python
+      args:
+        SERVICE_DIR: mcp-servers/database-reader
+        START_CMD: "python server.py"
+    environment:
+      DATABASE_READONLY_URL: postgresql+psycopg://${POSTGRES_USER:-copilot_user}:${POSTGRES_PASSWORD:-copilot_dev_password}@postgres:5432/${POSTGRES_DB:-incident_copilot}
+    ports:
+      - "8013:8013"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - copilot-net
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - api-gateway
+    networks:
+      - copilot-net
+    restart: unless-stopped
+
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    profiles: ["observability"]
+    ports:
+      - "6006:6006"
+      - "4317:4317"
+    networks:
+      - copilot-net
+    restart: unless-stopped
+
+volumes:
+  pg_data:
+  redis_data:
+  rmq_data:
+  doc_storage:
+
+networks:
+  copilot-net:
+    driver: bridge

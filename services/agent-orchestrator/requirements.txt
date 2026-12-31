@@ -1,0 +1,7 @@
+-r ../../shared/requirements.txt
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.5.1+cpu
+langgraph==0.2.60
+langchain-core==0.3.28
+sentence-transformers==3.3.1
+numpy==1.26.4
