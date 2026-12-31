@@ -2,7 +2,7 @@
 
 import json
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Response, status
@@ -83,7 +83,7 @@ async def _invoke_mcp_tool(server: str, tool_name: str, args: dict) -> dict:
 
 @app.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
-    return HealthResponse(status="ok", service="tool-gateway", timestamp=datetime.now(timezone.utc))
+    return HealthResponse(status="ok", service="tool-gateway", timestamp=datetime.now(UTC))
 
 
 @app.get("/ready", response_model=ReadyResponse)

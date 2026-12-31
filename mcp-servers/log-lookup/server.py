@@ -1,6 +1,7 @@
 """Log Lookup MCP Server using official Python MCP SDK (FastMCP)."""
 
 import os
+
 import httpx
 from mcp.server.fastmcp import FastMCP
 

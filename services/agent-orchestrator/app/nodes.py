@@ -1,7 +1,7 @@
 """All 14 LangGraph nodes for the Autonomous Incident Investigation Agent."""
 
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
 import httpx
@@ -9,7 +9,13 @@ import httpx
 from app.checkpointer import save_checkpoint
 from app.state import IncidentAgentState
 from shared.database.base import SessionLocal
-from shared.database.models import AgentRun, ApprovalRequest, Incident, IncidentEvent, IncidentReport
+from shared.database.models import (
+    AgentRun,
+    ApprovalRequest,
+    Incident,
+    IncidentEvent,
+    IncidentReport,
+)
 from shared.llm.router import MultiLlmRouter
 from shared.memory.episodic_memory import EpisodicMemory
 from shared.memory.working_memory import WorkingMemory
@@ -168,7 +174,7 @@ def root_cause_analysis(state: IncidentAgentState) -> IncidentAgentState:
     evidence_summary = (
         f"Incident: {state.get('incident_title')} — {state.get('incident_description')}\n"
         f"Retrieved Docs ({len(docs)}): {[d.get('filename') for d in docs]}\n"
-        f"Log Findings ({len(logs)}): {[l.get('message') for l in logs[:3]]}\n"
+        f"Log Findings ({len(logs)}): {[log_item.get('message') for log_item in logs[:3]]}\n"
         f"Historical Matches ({len(hist)}): {[h.get('title') for h in hist]}\n"
     )
     with SessionLocal() as db:
@@ -335,13 +341,13 @@ def final_report_generation(state: IncidentAgentState) -> IncidentAgentState:
         if run:
             run.status = "completed"
             run.current_node = "final_report_generation"
-            run.completed_at = datetime.now(timezone.utc)
+            run.completed_at = datetime.now(UTC)
         inc = db.query(Incident).filter(Incident.id == UUID(state["incident_id"])).first()
         if inc:
             inc.status = "resolved" if state.get("verification_passed") else "open"
             inc.category = state.get("intent_category")
             if state.get("verification_passed"):
-                inc.resolved_at = datetime.now(timezone.utc)
+                inc.resolved_at = datetime.now(UTC)
         db.add(
             IncidentEvent(
                 incident_id=UUID(state["incident_id"]),

@@ -2,7 +2,7 @@
 
 import threading
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException, Response, status
@@ -38,7 +38,7 @@ app = FastAPI(title="Ingestion Service", version="1.0.0", lifespan=lifespan)
 
 @app.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
-    return HealthResponse(status="ok", service="ingestion-service", timestamp=datetime.now(timezone.utc))
+    return HealthResponse(status="ok", service="ingestion-service", timestamp=datetime.now(UTC))
 
 
 @app.get("/ready", response_model=ReadyResponse)

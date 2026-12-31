@@ -1,7 +1,7 @@
 """SQLAlchemy ORM models for all 18 enterprise platform tables."""
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
@@ -23,7 +23,7 @@ from shared.database.base import Base
 
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Organization(Base):

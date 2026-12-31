@@ -53,7 +53,8 @@ def bm25_score_documents(query: str, corpus: list[str], k1: float = 1.5, b: floa
     """Pure-Python BM25 scoring over a list of text chunks (useful for in-memory & tests)."""
     if not corpus:
         return []
-    tokenize = lambda s: re.findall(r"[a-z0-9_]+", s.lower())
+    def tokenize(s):
+        return re.findall(r"[a-z0-9_]+", s.lower())
     docs_tokens = [tokenize(doc) for doc in corpus]
     avg_len = sum(len(d) for d in docs_tokens) / max(len(docs_tokens), 1)
     n_docs = len(docs_tokens)

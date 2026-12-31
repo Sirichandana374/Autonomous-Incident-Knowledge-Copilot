@@ -3,10 +3,10 @@
 import asyncio
 import json
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
-from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Response
+from fastapi import BackgroundTasks, Depends, FastAPI, Response
 from fastapi.responses import StreamingResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel
@@ -124,7 +124,7 @@ def _resume_investigation_bg(run_id: UUID, req: InvestigationResumeRequest) -> N
 
 @app.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
-    return HealthResponse(status="ok", service="agent-orchestrator", timestamp=datetime.now(timezone.utc))
+    return HealthResponse(status="ok", service="agent-orchestrator", timestamp=datetime.now(UTC))
 
 
 @app.get("/ready", response_model=ReadyResponse)
@@ -202,7 +202,7 @@ async def stream_events(incident_id: UUID):
             while True:
                 msg = await asyncio.wait_for(queue.get(), timeout=30.0)
                 yield msg
-        except asyncio.TimeoutError:
+        except TimeoutError:
             yield "event: keepalive\ndata: {}\n\n"
         finally:
             if queue in _sse_queues.get(key, []):

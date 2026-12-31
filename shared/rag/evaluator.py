@@ -38,7 +38,8 @@ def evaluate_rag_response(
     contexts: list[str],
 ) -> dict[str, float]:
     """Compute lightweight lexical faithfulness, answer relevance, and context relevance."""
-    tokenize = lambda s: set(re.findall(r"[a-z0-9_]{3,}", s.lower()))
+    def tokenize(s):
+        return set(re.findall(r"[a-z0-9_]{3,}", s.lower()))
     q_tokens = tokenize(query)
     a_tokens = tokenize(answer)
     c_tokens = set().union(*(tokenize(c) for c in contexts)) if contexts else set()

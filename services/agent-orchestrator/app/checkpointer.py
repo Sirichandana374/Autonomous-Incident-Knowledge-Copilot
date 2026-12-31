@@ -1,6 +1,7 @@
 """Durable PostgreSQL checkpoint persistence for LangGraph agent runs."""
 
 from uuid import UUID, uuid4
+
 from sqlalchemy.orm import Session
 
 from shared.database.models import AgentCheckpoint, AgentRun

@@ -1,6 +1,7 @@
 """Playwright End-to-End test for the Autonomous Incident & Knowledge Copilot."""
 
 import os
+
 import pytest
 
 BASE_URL = os.getenv("E2E_BASE_URL", "http://localhost:3000")

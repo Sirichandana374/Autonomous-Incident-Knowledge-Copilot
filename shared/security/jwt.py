@@ -1,6 +1,6 @@
 """JWT access and refresh token creation and verification."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import jwt
@@ -18,7 +18,7 @@ def create_access_token(
     """Create a signed JWT access token."""
     settings = get_settings()
     expire_delta = timedelta(minutes=expires_minutes or settings.access_token_expire_minutes)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload: dict[str, Any] = {
         "sub": subject,
         "org_id": organization_id,
@@ -34,7 +34,7 @@ def create_access_token(
 def create_refresh_token(subject: str, organization_id: str) -> str:
     """Create a signed JWT refresh token."""
     settings = get_settings()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload: dict[str, Any] = {
         "sub": subject,
         "org_id": organization_id,

@@ -1,7 +1,7 @@
 """Structured Log & Distributed Trace Service (Mocked ELK/Datadog interface)."""
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Response
@@ -85,7 +85,7 @@ def _load_logs() -> list[dict]:
 
 @app.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
-    return HealthResponse(status="ok", service="log-service", timestamp=datetime.now(timezone.utc))
+    return HealthResponse(status="ok", service="log-service", timestamp=datetime.now(UTC))
 
 
 @app.get("/ready", response_model=ReadyResponse)

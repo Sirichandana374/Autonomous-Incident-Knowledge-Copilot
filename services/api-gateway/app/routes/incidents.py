@@ -1,6 +1,6 @@
 """Incident CRUD, autonomous investigation trigger, SSE streaming, and report retrieval."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
 import httpx
@@ -148,7 +148,7 @@ def update_incident(
     if payload.status is not None:
         inc.status = payload.status
         if payload.status in {"resolved", "closed"} and inc.resolved_at is None:
-            inc.resolved_at = datetime.now(timezone.utc)
+            inc.resolved_at = datetime.now(UTC)
     if payload.severity is not None:
         inc.severity = payload.severity
     if payload.assigned_to is not None:

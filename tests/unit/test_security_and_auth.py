@@ -1,12 +1,21 @@
 """Unit tests for shared security, JWT, RBAC, and sanitization modules."""
 
-import pytest
 import jwt
+import pytest
 
 from shared.security.jwt import create_access_token, create_refresh_token, decode_token
 from shared.security.passwords import hash_password, verify_password
-from shared.security.rbac import Permission, RoleName, get_permissions_for_roles, has_required_permissions
-from shared.security.sanitization import sanitize_filename, validate_read_only_sql, wrap_untrusted_content
+from shared.security.rbac import (
+    Permission,
+    RoleName,
+    get_permissions_for_roles,
+    has_required_permissions,
+)
+from shared.security.sanitization import (
+    sanitize_filename,
+    validate_read_only_sql,
+    wrap_untrusted_content,
+)
 
 
 def test_password_hashing_roundtrip():

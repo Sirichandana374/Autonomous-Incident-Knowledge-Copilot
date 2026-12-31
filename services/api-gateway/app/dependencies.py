@@ -1,7 +1,7 @@
 """FastAPI dependencies for authentication, RBAC, Redis, and database sessions."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable
 from uuid import UUID
 
 import jwt

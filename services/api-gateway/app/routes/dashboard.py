@@ -204,14 +204,14 @@ def list_audit_logs(
     )
     return [
         {
-            "id": str(l.id),
-            "action": l.action,
-            "resource_type": l.resource_type,
-            "resource_id": l.resource_id,
-            "correlation_id": l.correlation_id,
-            "status": l.status,
-            "details": l.details,
-            "created_at": l.created_at.isoformat(),
+            "id": str(log_entry.id),
+            "action": log_entry.action,
+            "resource_type": log_entry.resource_type,
+            "resource_id": log_entry.resource_id,
+            "correlation_id": log_entry.correlation_id,
+            "status": log_entry.status,
+            "details": log_entry.details,
+            "created_at": log_entry.created_at.isoformat(),
         }
-        for l in logs
+        for log_entry in logs
     ]

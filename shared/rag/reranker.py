@@ -38,7 +38,7 @@ class CrossEncoderReranker:
         if model and model is not False:
             pairs = [(query, c.content) for c in candidates]
             scores = model.predict(pairs)
-            for cand, score in zip(candidates, scores):
+            for cand, score in zip(candidates, scores, strict=False):
                 cand.rerank_score = float(score)
         else:
             q_terms = set(re.findall(r"[a-z0-9_]+", query.lower()))

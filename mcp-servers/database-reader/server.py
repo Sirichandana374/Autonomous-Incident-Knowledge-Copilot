@@ -1,6 +1,7 @@
 """Read-Only Database Reader MCP Server using official Python MCP SDK (FastMCP)."""
 
 import os
+
 from mcp.server.fastmcp import FastMCP
 from sqlalchemy import create_engine, text
 

@@ -1,6 +1,6 @@
 """Mocked Enterprise Ticketing Service (Jira/ServiceNow compatible interface)."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from threading import Lock
 from uuid import uuid4
 
@@ -46,7 +46,7 @@ class TicketComment(BaseModel):
 
 @app.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
-    return HealthResponse(status="ok", service="ticket-service", timestamp=datetime.now(timezone.utc))
+    return HealthResponse(status="ok", service="ticket-service", timestamp=datetime.now(UTC))
 
 
 @app.get("/ready", response_model=ReadyResponse)
@@ -63,7 +63,7 @@ def metrics() -> Response:
 def create_ticket(payload: TicketCreate) -> dict:
     with _lock:
         ticket_id = f"INC-{1000 + len(_tickets) + 1}"
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         ticket = {
             "ticket_id": ticket_id,
             "id": str(uuid4()),
@@ -102,7 +102,7 @@ def update_ticket(ticket_id: str, payload: TicketUpdate) -> dict:
             ticket["severity"] = payload.severity
         if payload.summary:
             ticket["description"] = payload.summary
-        ticket["updated_at"] = datetime.now(timezone.utc).isoformat()
+        ticket["updated_at"] = datetime.now(UTC).isoformat()
         return ticket
 
 
@@ -113,7 +113,7 @@ def assign_ticket(ticket_id: str, payload: TicketAssign) -> dict:
         if not ticket:
             raise HTTPException(status_code=404, detail=f"Ticket {ticket_id} not found")
         ticket["assignee"] = payload.assignee
-        ticket["updated_at"] = datetime.now(timezone.utc).isoformat()
+        ticket["updated_at"] = datetime.now(UTC).isoformat()
         return ticket
 
 
@@ -127,8 +127,8 @@ def add_comment(ticket_id: str, payload: TicketComment) -> dict:
             {
                 "author": payload.author,
                 "comment": payload.comment,
-                "created_at": datetime.now(timezone.utc).isoformat(),
+                "created_at": datetime.now(UTC).isoformat(),
             }
         )
-        ticket["updated_at"] = datetime.now(timezone.utc).isoformat()
+        ticket["updated_at"] = datetime.now(UTC).isoformat()
         return ticket

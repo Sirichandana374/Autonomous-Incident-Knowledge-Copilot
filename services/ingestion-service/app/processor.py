@@ -1,7 +1,7 @@
 """Idempotent document ingestion processor storing pgvector + TSVECTOR chunks."""
 
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import func
@@ -45,7 +45,7 @@ def process_document(db: Session, document_id: UUID) -> int:
         # Idempotency: clear any partial chunks from a prior failed attempt
         db.query(DocumentChunk).filter(DocumentChunk.document_id == doc.id).delete()
 
-        for chunk, vector in zip(chunks, vectors):
+        for chunk, vector in zip(chunks, vectors, strict=False):
             db.add(
                 DocumentChunk(
                     document_id=doc.id,
@@ -65,7 +65,7 @@ def process_document(db: Session, document_id: UUID) -> int:
 
         doc.status = "indexed"
         doc.chunk_count = len(chunks)
-        doc.indexed_at = datetime.now(timezone.utc)
+        doc.indexed_at = datetime.now(UTC)
         db.commit()
         logger.info("Indexed document %s (%d chunks)", doc.id, len(chunks))
         return len(chunks)

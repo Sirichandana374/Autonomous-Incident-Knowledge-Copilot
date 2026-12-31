@@ -1,6 +1,6 @@
 """Health, readiness, and Prometheus metrics endpoints."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import redis
 from fastapi import APIRouter, Response
@@ -22,7 +22,7 @@ def health_check() -> HealthResponse:
     return HealthResponse(
         status="ok",
         service="api-gateway",
-        timestamp=datetime.now(timezone.utc),
+        timestamp=datetime.now(UTC),
     )
 
 

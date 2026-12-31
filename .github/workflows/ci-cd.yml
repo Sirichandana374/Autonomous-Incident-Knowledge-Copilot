@@ -20,7 +20,7 @@ jobs:
           python-version: "3.11"
       - name: Install dependencies
         run: |
-          pip install ruff pytest fastapi httpx pydantic pydantic-settings sqlalchemy alembic pgvector psycopg[binary] redis pika pyjwt argon2-cffi langgraph langchain-core
+          pip install ruff pytest fastapi httpx pydantic pydantic-settings sqlalchemy alembic pgvector "psycopg[binary]" redis pika pyjwt argon2-cffi langgraph langchain-core prometheus-client opentelemetry-api opentelemetry-sdk python-docx pypdf email-validator python-multipart
       - name: Ruff Lint
         run: ruff check shared services mcp-servers tests
       - name: Pytest Unit, Integration & Security
@@ -57,7 +57,7 @@ jobs:
           severity: CRITICAL,HIGH
 
   deploy-aws-ecs:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.ENABLE_AWS_DEPLOY == 'true'
     needs: [docker-build-and-scan]
     runs-on: ubuntu-latest
     environment: production
