@@ -1,6 +1,5 @@
 """Input sanitization, prompt-injection delimiters, and read-only SQL validation."""
 
-import os
 import re
 
 _FORBIDDEN_SQL_KEYWORDS = re.compile(
@@ -21,9 +20,10 @@ def wrap_untrusted_content(source_name: str, content: str) -> str:
 
 
 def sanitize_filename(filename: str) -> str:
-    """Strip path traversal characters from uploaded filenames."""
-    base = os.path.basename(filename).strip()
-    sanitized = re.sub(r"[^a-zA-Z0-9._\-]", "_", base)
+    """Strip path traversal characters (both / and \\) from uploaded filenames."""
+    normalized = filename.replace("\\", "/").strip()
+    base = normalized.rsplit("/", 1)[-1]
+    sanitized = re.sub(r"[^a-zA-Z0-9._\-]", "_", base).replace("..", "_")
     return sanitized or "uploaded_file"
 
 
